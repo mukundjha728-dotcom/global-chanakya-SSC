@@ -1,6 +1,16 @@
-import { getServerEnv } from "@/lib/env";
+import { getGroqApiKeys, getServerEnv, isGroqConfigured } from "@/lib/env";
 
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+let groqKeyCursor = 0;
+
+function getRotatedGroqKeys(): string[] {
+  const keys = getGroqApiKeys();
+  if (keys.length <= 1) return keys;
+  const start = groqKeyCursor % keys.length;
+  groqKeyCursor = (groqKeyCursor + 1) % keys.length;
+  return [...keys.slice(start), ...keys.slice(0, start)];
+}
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -48,8 +58,8 @@ export async function completeWithGroq(
   options: LlmCompletionOptions
 ): Promise<LlmCompletionResult> {
   const env = getServerEnv();
-  const apiKey = env.GROQ_API_KEY;
-  if (!apiKey) {
+  const keys = getRotatedGroqKeys();
+  if (keys.length === 0) {
     throw new Error("GROQ_API_KEY is not configured.");
   }
 
@@ -65,9 +75,10 @@ export async function completeWithGroq(
   }
 
   let lastError: Error | null = null;
-  const maxAttempts = 3;
+  const maxAttempts = Math.max(3, keys.length);
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const apiKey = keys[attempt % keys.length];
     try {
       const response = await callOpenAiCompatible(GROQ_CHAT_URL, apiKey, payload);
       if (response.ok) {
@@ -86,14 +97,19 @@ export async function completeWithGroq(
       const errText = await response.text();
       lastError = new Error(`Groq API error (${response.status}): ${errText}`);
 
-      if (response.status === 429 || response.status >= 500) {
-        await sleep(500 * Math.pow(2, attempt));
+      if (
+        response.status === 429 ||
+        response.status === 401 ||
+        response.status === 403 ||
+        response.status >= 500
+      ) {
+        await sleep(300 * Math.pow(2, Math.min(attempt, 2)));
         continue;
       }
       break;
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-      await sleep(500 * Math.pow(2, attempt));
+      await sleep(300 * Math.pow(2, Math.min(attempt, 2)));
     }
   }
 
@@ -125,26 +141,44 @@ export async function completeWithGroq(
   throw lastError ?? new Error("LLM request failed.");
 }
 
-/** Streams Groq chat completion SSE chunks as plain UTF-8 text tokens. */
+/** Streams Groq chat completion SSE chunks as plain UTF-8 text tokens with key rotation. */
 export async function streamWithGroq(
   options: Omit<LlmCompletionOptions, "jsonMode">
 ): Promise<ReadableStream<Uint8Array>> {
   const env = getServerEnv();
-  if (!env.GROQ_API_KEY) {
+  const keys = getRotatedGroqKeys();
+  if (keys.length === 0) {
     throw new Error("GROQ_API_KEY is not configured.");
   }
 
-  const response = await callOpenAiCompatible(GROQ_CHAT_URL, env.GROQ_API_KEY, {
-    model: options.model || env.GROQ_PRIMARY_MODEL,
-    messages: options.messages,
-    temperature: options.temperature ?? 0.35,
-    max_tokens: options.maxTokens ?? 900,
-    stream: true,
-  });
+  let response: Response | null = null;
+  let lastErrText = "";
 
-  if (!response.ok || !response.body) {
-    const errText = await response.text();
-    throw new Error(`Groq stream error (${response.status}): ${errText}`);
+  for (const apiKey of keys) {
+    const attemptRes = await callOpenAiCompatible(GROQ_CHAT_URL, apiKey, {
+      model: options.model || env.GROQ_PRIMARY_MODEL,
+      messages: options.messages,
+      temperature: options.temperature ?? 0.35,
+      max_tokens: options.maxTokens ?? 900,
+      stream: true,
+    });
+    if (attemptRes.ok && attemptRes.body) {
+      response = attemptRes;
+      break;
+    }
+    lastErrText = `${attemptRes.status}: ${await attemptRes.text()}`;
+    if (
+      attemptRes.status !== 429 &&
+      attemptRes.status !== 401 &&
+      attemptRes.status !== 403 &&
+      attemptRes.status < 500
+    ) {
+      break;
+    }
+  }
+
+  if (!response || !response.body) {
+    throw new Error(`Groq stream error (${lastErrText})`);
   }
 
   const encoder = new TextEncoder();
@@ -201,7 +235,7 @@ export interface RouterDecision {
 /** Lightweight 8B model intent & search-grounding router from PRD Section 5.3. */
 export async function classifyAskChanakyaQuery(query: string): Promise<RouterDecision> {
   const env = getServerEnv();
-  if (!env.GROQ_API_KEY) {
+  if (!isGroqConfigured()) {
     return heuristicClassifyQuery(query);
   }
 

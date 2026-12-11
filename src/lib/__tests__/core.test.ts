@@ -16,6 +16,7 @@ import { calculateSscAgeEligibility } from "@/lib/tools/ssc-age";
 import { buildMonthlyRevisionPdf } from "@/lib/pdf/monthly-pdf";
 import { SAMPLE_ARTICLES, SAMPLE_QUESTIONS } from "@/lib/data/seed-data";
 import { heuristicClassifyQuery } from "@/lib/ai/groq";
+import { getGroqApiKeys, resetServerEnvForTests } from "@/lib/env";
 
 describe("PRD Zod Contracts", () => {
   it("accepts a valid daily batch item matching PRD Section 5.2", () => {
@@ -193,5 +194,23 @@ describe("Monthly Revision PDF Generator", () => {
     expect(text.startsWith("%PDF-1.4")).toBe(true);
     expect(text.includes("GlobalChhanakya")).toBe(true);
     expect(text.trim().endsWith("%%EOF")).toBe(true);
+  });
+});
+
+describe("Groq Multi-Key Rotation Pool", () => {
+  it("collects and deduplicates GROQ_API_KEY and GROQ_API_KEY_1..4", () => {
+    const prev = { ...process.env };
+    try {
+      process.env.GROQ_API_KEY = "gsk_a";
+      process.env.GROQ_API_KEY_1 = "gsk_b";
+      process.env.GROQ_API_KEY_2 = "gsk_a";
+      process.env.GROQ_API_KEY_3 = "gsk_c";
+      delete process.env.GROQ_API_KEY_4;
+      resetServerEnvForTests();
+      expect(getGroqApiKeys()).toEqual(["gsk_a", "gsk_b", "gsk_c"]);
+    } finally {
+      process.env = prev;
+      resetServerEnvForTests();
+    }
   });
 });

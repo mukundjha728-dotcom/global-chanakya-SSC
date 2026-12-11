@@ -7,6 +7,10 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
+  GROQ_API_KEY_1: z.string().optional(),
+  GROQ_API_KEY_2: z.string().optional(),
+  GROQ_API_KEY_3: z.string().optional(),
+  GROQ_API_KEY_4: z.string().optional(),
   GROQ_PRIMARY_MODEL: z.string().default("llama-3.3-70b-versatile"),
   GROQ_ROUTER_MODEL: z.string().default("llama-3.1-8b-instant"),
   FALLBACK_LLM_API_KEY: z.string().optional(),
@@ -38,6 +42,10 @@ export function getServerEnv(): ServerEnv {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     GROQ_API_KEY: process.env.GROQ_API_KEY,
+    GROQ_API_KEY_1: process.env.GROQ_API_KEY_1,
+    GROQ_API_KEY_2: process.env.GROQ_API_KEY_2,
+    GROQ_API_KEY_3: process.env.GROQ_API_KEY_3,
+    GROQ_API_KEY_4: process.env.GROQ_API_KEY_4,
     GROQ_PRIMARY_MODEL: process.env.GROQ_PRIMARY_MODEL || "llama-3.3-70b-versatile",
     GROQ_ROUTER_MODEL: process.env.GROQ_ROUTER_MODEL || "llama-3.1-8b-instant",
     FALLBACK_LLM_API_KEY: process.env.FALLBACK_LLM_API_KEY,
@@ -72,8 +80,26 @@ export function isSupabaseAdminConfigured(): boolean {
   return Boolean(env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+export function getGroqApiKeys(): string[] {
+  const env = getServerEnv();
+  const candidates = [
+    env.GROQ_API_KEY,
+    env.GROQ_API_KEY_1,
+    env.GROQ_API_KEY_2,
+    env.GROQ_API_KEY_3,
+    env.GROQ_API_KEY_4,
+  ]
+    .map((k) => k?.trim())
+    .filter((k): k is string => Boolean(k));
+  return Array.from(new Set(candidates));
+}
+
 export function isGroqConfigured(): boolean {
-  return Boolean(getServerEnv().GROQ_API_KEY);
+  return getGroqApiKeys().length > 0;
+}
+
+export function resetServerEnvForTests(): void {
+  cachedEnv = null;
 }
 
 export function isRedisConfigured(): boolean {
