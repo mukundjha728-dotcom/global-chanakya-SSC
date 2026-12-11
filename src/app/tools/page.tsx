@@ -10,39 +10,46 @@ export const metadata: Metadata = {
 
 export default function ToolsHubPage() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+          100% Client-Side Utilities
+        </span>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight">
           SSC Utility Micro-Tools
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Fast, privacy-first tools running 100% inside your browser
+          Fast, privacy-first tools running entirely inside your browser
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Link
           href="/tools/ssc-photo-signature-resizer"
-          className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-amber-400 dark:border-slate-800 dark:bg-slate-900"
+          className="group rounded-3xl border border-[#e7e1d6] bg-white p-6 shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-400 dark:border-slate-800 dark:bg-slate-900"
         >
-          <ImageIcon className="h-6 w-6 text-amber-500" />
-          <h2 className="mt-3 text-lg font-bold">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <ImageIcon className="h-5 w-5" />
+          </span>
+          <h2 className="mt-4 font-display text-lg font-extrabold">
             SSC Photo &amp; Signature Resizer
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Crop and compress passport photos and signatures to exact SSC pixel and KB specs without uploading your files to any server.
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Crop and compress passport photos and signatures to exact SSC pixel and KB specs without uploading files to any server.
           </p>
         </Link>
 
         <Link
           href="/tools/ssc-age-calculator"
-          className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-amber-400 dark:border-slate-800 dark:bg-slate-900"
+          className="group rounded-3xl border border-[#e7e1d6] bg-white p-6 shadow-2xs transition hover:-translate-y-0.5 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900"
         >
-          <Calculator className="h-6 w-6 text-emerald-500" />
-          <h2 className="mt-3 text-lg font-bold">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <Calculator className="h-5 w-5" />
+          </span>
+          <h2 className="mt-4 font-display text-lg font-extrabold">
             SSC Age Eligibility Calculator
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             Check eligibility for SSC CGL, CHSL, CPO, MTS &amp; GD based on date of birth, category relaxation, and official cut-off dates.
           </p>
         </Link>

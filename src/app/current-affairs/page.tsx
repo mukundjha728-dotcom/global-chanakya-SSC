@@ -34,26 +34,29 @@ export default async function CurrentAffairsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e7e1d6] bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            Bilingual SSC Digest
+          </span>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">
             Daily Current Affairs &amp; Static GK
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            8–12 crisp exam briefs daily with bilingual toggle and source verification
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Exam briefs curated daily with Static GK connectors and primary source verification
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/current-affairs/${monthHubSlug}`}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-amber-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="rounded-xl border border-[#e7e1d6] bg-[#faf8f5] px-4 py-2 text-xs font-bold text-slate-800 transition hover:border-amber-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
             Monthly Hub
           </Link>
           <a
             href={`/api/monthly-pdf?month=${currentMonth}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-xs hover:brightness-105"
           >
             <FileDown className="h-3.5 w-3.5" />
             <span>Download {currentMonth} PDF</span>

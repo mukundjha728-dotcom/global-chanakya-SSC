@@ -22,20 +22,23 @@ export function DigestListClient({
   return (
     <div className="space-y-4">
       {usingSampleData && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          Showing verified starter SSC briefs. Connect Supabase and trigger{" "}
-          <code className="font-mono">/api/cron/daily</code> to populate live 5:00 AM IST news digests.
+        <div className="rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-xs font-medium text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+          Showing starter SSC briefs. Connect Supabase and trigger{" "}
+          <code className="rounded bg-amber-200/60 px-1.5 py-0.5 font-mono dark:bg-amber-900/60">
+            /api/cron/daily
+          </code>{" "}
+          to load live 5:00 AM IST news digests.
         </div>
       )}
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setSelectedCategory("ALL")}
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
             selectedCategory === "ALL"
-              ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950"
-              : "border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              ? "bg-slate-900 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950"
+              : "border border-[#e7e1d6] bg-white text-slate-600 hover:border-amber-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
           }`}
         >
           All ({articles.length})
@@ -48,10 +51,10 @@ export function DigestListClient({
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                 selectedCategory === cat
-                  ? "bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950"
-                  : "border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  ? "bg-slate-900 text-white shadow-xs dark:bg-amber-500 dark:text-slate-950"
+                  : "border border-[#e7e1d6] bg-white text-slate-600 hover:border-amber-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
               {cat} ({count})
