@@ -127,6 +127,7 @@ export function ArticleCard({ article }: { article: DailyArticleRecord }) {
             openAskDrawer({
               initialQuery: `Explain probable SSC exam angles and give 2 MCQs from: "${headline}"`,
               mode: "news_analysis",
+              autoSend: true,
               context: {
                 articleHeadline: headline,
                 articleBullets: bullets,

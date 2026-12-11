@@ -29,7 +29,7 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[#e7e1d6]/90 bg-[#faf8f5]/85 backdrop-blur-xl dark:border-slate-800/80 dark:bg-[#070b14]/85">
-        <div className="mx-auto flex h-15 max-w-5xl items-center justify-between px-4 md:px-6">
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="group flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 font-display text-sm font-extrabold tracking-tight text-slate-950 shadow-sm ring-1 ring-amber-300/60 transition group-hover:scale-105">
               GC

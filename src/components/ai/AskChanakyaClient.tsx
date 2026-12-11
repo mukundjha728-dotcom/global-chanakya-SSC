@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, Send, Sparkles, X } from "lucide-react";
 import {
   useAppPreferences,
@@ -31,9 +31,9 @@ interface ChatTurn {
   usedWebSearch?: boolean;
 }
 
-/** Lightweight inline formatter for bold (**text**) and inline code (`code`). */
+/** Inline formatter for **bold**, *italic*, and `code` tokens. */
 function renderInlineTokens(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
@@ -42,11 +42,18 @@ function renderInlineTokens(text: string): React.ReactNode[] {
         </strong>
       );
     }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return (
+        <em key={i} className="italic text-amber-800 dark:text-amber-300">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return (
         <code
           key={i}
-          className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-[12px] text-slate-900 dark:bg-slate-700 dark:text-amber-300"
+          className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[12px] text-slate-900 dark:bg-slate-700 dark:text-amber-300"
         >
           {part.slice(1, -1)}
         </code>
@@ -56,7 +63,7 @@ function renderInlineTokens(text: string): React.ReactNode[] {
   });
 }
 
-/** Renders structured markdown bullets, headings, and tables cleanly without raw asterisks/pipes. */
+/** Renders structured headings, MCQ options, Answer/Trick callouts, lists, and responsive tables. */
 function FormattedMentorText({ text }: { text: string }) {
   const lines = text.split("\n");
   const blocks: React.ReactNode[] = [];
@@ -70,7 +77,38 @@ function FormattedMentorText({ text }: { text: string }) {
       continue;
     }
 
-    // Markdown table block
+    if (/^---+$/.test(line)) {
+      blocks.push(
+        <hr
+          key={`hr-${idx}`}
+          className="my-2 border-[#e7e1d6] dark:border-slate-700/80"
+        />
+      );
+      idx++;
+      continue;
+    }
+
+    // Answer / Short-Trick Callout Block (> ...)
+    if (line.startsWith(">")) {
+      const calloutLines: string[] = [];
+      while (idx < lines.length && lines[idx].trim().startsWith(">")) {
+        calloutLines.push(lines[idx].trim().replace(/^>\s?/, ""));
+        idx++;
+      }
+      blocks.push(
+        <div
+          key={`qt-${idx}`}
+          className="my-2 rounded-xl border border-emerald-300/70 border-l-4 border-l-emerald-500 bg-emerald-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-950 dark:border-emerald-800/70 dark:border-l-emerald-400 dark:bg-emerald-950/35 dark:text-emerald-100"
+        >
+          {calloutLines.map((cl, ci) => (
+            <p key={ci}>{renderInlineTokens(cl)}</p>
+          ))}
+        </div>
+      );
+      continue;
+    }
+
+    // Markdown table block with clean horizontal scroll
     if (line.startsWith("|") && line.endsWith("|")) {
       const tableLines: string[] = [];
       while (idx < lines.length && lines[idx].trim().startsWith("|")) {
@@ -91,23 +129,23 @@ function FormattedMentorText({ text }: { text: string }) {
         blocks.push(
           <div
             key={`tbl-${idx}`}
-            className="my-2 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"
+            className="custom-scroll my-2.5 overflow-x-auto rounded-xl border border-[#e7e1d6] bg-white dark:border-slate-700 dark:bg-slate-900"
           >
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+            <table className="w-full min-w-[460px] text-left text-xs">
+              <thead className="bg-[#f3efe8] font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                 <tr>
                   {header.map((h, ci) => (
-                    <th key={ci} className="px-3 py-2">
+                    <th key={ci} className="px-3 py-2.5 whitespace-nowrap">
                       {renderInlineTokens(h)}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/70">
+              <tbody className="divide-y divide-[#efeae1] dark:divide-slate-800">
                 {body.map((row, ri) => (
-                  <tr key={ri}>
+                  <tr key={ri} className="align-top">
                     {row.map((cell, ci) => (
-                      <td key={ci} className="px-3 py-1.5">
+                      <td key={ci} className="px-3 py-2 leading-relaxed">
                         {renderInlineTokens(cell)}
                       </td>
                     ))}
@@ -121,13 +159,13 @@ function FormattedMentorText({ text }: { text: string }) {
       continue;
     }
 
-    // Headings
+    // Headings (### Q1...)
     if (/^#{1,3}\s+/.test(line)) {
       const clean = line.replace(/^#{1,3}\s+/, "");
       blocks.push(
         <h4
           key={`h-${idx}`}
-          className="mt-2 font-display text-sm font-extrabold text-amber-700 dark:text-amber-300"
+          className="mt-3 border-t border-[#efeae1] pt-2.5 font-display text-sm font-extrabold text-amber-700 first:mt-0 first:border-t-0 first:pt-0 dark:border-slate-700/60 dark:text-amber-300"
         >
           {renderInlineTokens(clean)}
         </h4>
@@ -136,7 +174,7 @@ function FormattedMentorText({ text }: { text: string }) {
       continue;
     }
 
-    // Bullet list block
+    // Bullet list block (- / * / •)
     if (/^[-*•]\s+/.test(line)) {
       const bullets: string[] = [];
       while (idx < lines.length && /^[-*•]\s+/.test(lines[idx].trim())) {
@@ -146,12 +184,31 @@ function FormattedMentorText({ text }: { text: string }) {
       blocks.push(
         <ul key={`ul-${idx}`} className="space-y-1.5 pl-1">
           {bullets.map((b, bi) => (
-            <li key={bi} className="flex items-start gap-2">
+            <li key={bi} className="flex items-start gap-2.5">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-              <span>{renderInlineTokens(b)}</span>
+              <span className="leading-relaxed">{renderInlineTokens(b)}</span>
             </li>
           ))}
         </ul>
+      );
+      continue;
+    }
+
+    // Numbered list block (1. / 2.)
+    if (/^\d+[.)]\s+/.test(line)) {
+      const numbered: string[] = [];
+      while (idx < lines.length && /^\d+[.)]\s+/.test(lines[idx].trim())) {
+        numbered.push(lines[idx].trim());
+        idx++;
+      }
+      blocks.push(
+        <ol key={`ol-${idx}`} className="space-y-1.5 pl-1">
+          {numbered.map((n, ni) => (
+            <li key={ni} className="leading-relaxed">
+              {renderInlineTokens(n)}
+            </li>
+          ))}
+        </ol>
       );
       continue;
     }
@@ -170,12 +227,16 @@ function FormattedMentorText({ text }: { text: string }) {
 export function AskChanakyaPanel({
   initialPayload,
   compact = false,
+  onClose,
 }: {
   initialPayload?: AskContextPayload | null;
   compact?: boolean;
+  onClose?: () => void;
 }) {
   const { lang } = useAppPreferences();
-  const [query, setQuery] = useState(initialPayload?.initialQuery ?? "");
+  const [query, setQuery] = useState(
+    initialPayload?.autoSend ? "" : (initialPayload?.initialQuery ?? "")
+  );
   const [mode, setMode] = useState<AskContextPayload["mode"]>(
     initialPayload?.mode ?? "doubt"
   );
@@ -183,117 +244,145 @@ export function AskChanakyaPanel({
   const [streaming, setStreaming] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [quotaRemaining, setQuotaRemaining] = useState<string | null>(null);
+  const autoSentRef = useRef(false);
 
-  const sendQuery = async (overrideQuery?: string, overrideMode?: AskContextPayload["mode"]) => {
-    const finalQuery = (overrideQuery ?? query).trim();
-    const activeMode = overrideMode ?? mode;
-    if (finalQuery.length < 2 || streaming) return;
-    if (finalQuery.length > 400) {
-      setErrorMsg("Please keep your query within 400 characters.");
-      return;
-    }
+  const sendQuery = useCallback(
+    async (overrideQuery?: string, overrideMode?: AskContextPayload["mode"]) => {
+      const finalQuery = (overrideQuery ?? query).trim();
+      const activeMode = overrideMode ?? mode;
+      if (finalQuery.length < 2) return;
+      if (finalQuery.length > 400) {
+        setErrorMsg("Please keep your query within 400 characters.");
+        return;
+      }
 
-    setErrorMsg(null);
-    setStreaming(true);
-    const userTurn: ChatTurn = {
-      id: nextTurnId("u"),
-      role: "user",
-      content: finalQuery,
-    };
-    const assistantId = nextTurnId("a");
-    setTurns((prev) => [
-      ...prev,
-      userTurn,
-      { id: assistantId, role: "assistant", content: "" },
-    ]);
-    if (!overrideQuery) setQuery("");
+      setErrorMsg(null);
+      setStreaming(true);
+      const userTurn: ChatTurn = {
+        id: nextTurnId("u"),
+        role: "user",
+        content: finalQuery,
+      };
+      const assistantId = nextTurnId("a");
+      setTurns((prev) => [
+        ...prev,
+        userTurn,
+        { id: assistantId, role: "assistant", content: "" },
+      ]);
+      if (!overrideQuery) setQuery("");
 
-    try {
-      const res = await fetch("/api/ask-chanakya", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: finalQuery,
-          language: lang,
-          mode: activeMode,
-          context: initialPayload?.context,
-        }),
+      try {
+        const res = await fetch("/api/ask-chanakya", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: finalQuery,
+            language: lang,
+            mode: activeMode,
+            context: initialPayload?.context,
+          }),
+        });
+
+        const remainingHeader = res.headers.get("X-Quota-Remaining");
+        if (remainingHeader !== null) setQuotaRemaining(remainingHeader);
+        const usedSearch = res.headers.get("X-Used-Web-Search") === "true";
+
+        if (!res.ok) {
+          const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(errJson.error || `Request failed (${res.status})`);
+        }
+
+        const reader = res.body?.getReader();
+        if (!reader) throw new Error("No response stream available.");
+        const decoder = new TextDecoder();
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          if (!chunk) continue;
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === assistantId
+                ? { ...t, content: t.content + chunk, usedWebSearch: usedSearch }
+                : t
+            )
+          );
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Something went wrong.";
+        setErrorMsg(msg);
+        setTurns((prev) => prev.filter((t) => t.id !== assistantId));
+      } finally {
+        setStreaming(false);
+      }
+    },
+    [initialPayload, lang, mode, query]
+  );
+
+  useEffect(() => {
+    if (initialPayload?.autoSend && initialPayload.initialQuery && !autoSentRef.current) {
+      autoSentRef.current = true;
+      queueMicrotask(() => {
+        void sendQuery(initialPayload.initialQuery, initialPayload.mode);
       });
-
-      const remainingHeader = res.headers.get("X-Quota-Remaining");
-      if (remainingHeader !== null) setQuotaRemaining(remainingHeader);
-      const usedSearch = res.headers.get("X-Used-Web-Search") === "true";
-
-      if (!res.ok) {
-        const errJson = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(errJson.error || `Request failed (${res.status})`);
-      }
-
-      const reader = res.body?.getReader();
-      if (!reader) throw new Error("No response stream available.");
-      const decoder = new TextDecoder();
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        if (!chunk) continue;
-        setTurns((prev) =>
-          prev.map((t) =>
-            t.id === assistantId
-              ? { ...t, content: t.content + chunk, usedWebSearch: usedSearch }
-              : t
-          )
-        );
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Something went wrong.";
-      setErrorMsg(msg);
-      setTurns((prev) => prev.filter((t) => t.id !== assistantId));
-    } finally {
-      setStreaming(false);
     }
-  };
+  }, [initialPayload, sendQuery]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-[#e7e1d6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="flex items-center justify-between border-b border-[#efeae1] bg-gradient-to-r from-[#faf8f5] to-white px-5 py-3.5 dark:border-slate-800 dark:from-slate-900 dark:to-slate-900">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-xs">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-t-3xl border border-[#e7e1d6] bg-white shadow-sm sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900/95">
+      {/* Header with non-overlapping quota pill + optional close button */}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#efeae1] bg-gradient-to-r from-[#faf8f5] to-white px-4 py-3.5 sm:px-5 dark:border-slate-800 dark:from-slate-900 dark:to-slate-900">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-xs">
             <Bot className="h-4.5 w-4.5" />
           </span>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="font-display text-sm font-extrabold text-slate-900 dark:text-white">
+              <h2 className="truncate font-display text-sm font-extrabold text-slate-900 dark:text-white">
                 Ask Chanakya
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Live
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
               24x7 SSC Mentor &bull; Short Tricks, Mnemonics &amp; PYQ Angles
             </p>
           </div>
         </div>
-        {quotaRemaining !== null && (
-          <span className="rounded-full border border-[#e7e1d6] bg-white px-3 py-1 font-mono text-[11px] font-bold text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-            {quotaRemaining} left
-          </span>
-        )}
+
+        <div className="flex shrink-0 items-center gap-2">
+          {quotaRemaining !== null && (
+            <span className="rounded-full border border-[#e7e1d6] bg-white px-3 py-1 font-mono text-[11px] font-bold text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {quotaRemaining} left
+            </span>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Ask Chanakya"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#e7e1d6] bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {initialPayload?.context?.articleHeadline && (
-        <div className="border-b border-amber-200/80 bg-amber-50/80 px-5 py-2.5 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="shrink-0 border-b border-amber-200/80 bg-amber-50/80 px-4 py-2 text-xs text-amber-950 sm:px-5 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
           <span className="font-bold">News Context:</span>{" "}
           {initialPayload.context.articleHeadline}
         </div>
       )}
 
+      {/* Scrollable Chat Transcript */}
       <div
-        className={`flex-1 space-y-4 overflow-y-auto p-4 sm:p-5 ${
-          compact ? "max-h-[45vh]" : "min-h-[340px] max-h-[58vh]"
+        className={`custom-scroll flex-1 space-y-4 overflow-y-auto p-4 sm:p-5 ${
+          compact ? "min-h-0" : "min-h-[340px] max-h-[60vh]"
         }`}
       >
         {turns.length === 0 && (
@@ -327,10 +416,10 @@ export function AskChanakyaPanel({
             className={`flex ${turn.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
+              className={`rounded-2xl px-4 py-3 text-sm ${
                 turn.role === "user"
-                  ? "bg-slate-900 font-medium text-white shadow-xs dark:bg-amber-500 dark:text-slate-950"
-                  : "border border-[#e7e1d6] bg-[#faf8f5] text-slate-800 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-100"
+                  ? "max-w-[85%] bg-slate-900 font-medium text-white shadow-xs dark:bg-amber-500 dark:text-slate-950"
+                  : "w-full border border-[#e7e1d6] bg-[#faf8f5] text-slate-800 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-100"
               }`}
             >
               {turn.usedWebSearch && (
@@ -353,13 +442,13 @@ export function AskChanakyaPanel({
       </div>
 
       {errorMsg && (
-        <div className="mx-4 mb-2 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+        <div className="mx-4 mb-2 shrink-0 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
           {errorMsg}
         </div>
       )}
 
       {/* Mobile-first Prompt Chips */}
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-[#efeae1] px-4 pt-3 dark:border-slate-800">
+      <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto border-t border-[#efeae1] px-4 pt-3 dark:border-slate-800">
         {PROMPT_CHIPS.map((chip) => (
           <button
             key={chip.mode}
@@ -368,9 +457,19 @@ export function AskChanakyaPanel({
             onClick={() => {
               setMode(chip.mode);
               if (query.trim().length >= 2) {
-                void sendQuery(`${query.trim()} (${chip.label})`, chip.mode);
+                const textToSend = query.trim();
+                setQuery("");
+                void sendQuery(`${textToSend} (${chip.label})`, chip.mode);
               } else {
-                setQuery(chip.suffix);
+                const contextHint =
+                  initialPayload?.context?.articleHeadline ||
+                  initialPayload?.context?.questionText ||
+                  initialPayload?.initialQuery ||
+                  "this SSC topic";
+                void sendQuery(
+                  `${chip.suffix} Topic: ${contextHint}`.slice(0, 400),
+                  chip.mode
+                );
               }
             }}
             className="shrink-0 rounded-full border border-[#e7e1d6] bg-[#faf8f5] px-3 py-1 text-[11px] font-bold text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500"
@@ -383,9 +482,9 @@ export function AskChanakyaPanel({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void sendQuery();
+          if (!streaming) void sendQuery();
         }}
-        className="flex items-end gap-2 p-4 pt-2.5"
+        className="flex shrink-0 items-end gap-2 p-4 pt-2.5"
       >
         <div className="relative flex-1">
           <textarea
@@ -418,20 +517,18 @@ export function GlobalAskDrawer() {
   if (!askDrawerPayload) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="relative w-full max-w-xl rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:bg-slate-900">
-        <button
-          type="button"
-          onClick={closeAskDrawer}
-          aria-label="Close Ask Chanakya"
-          className="absolute right-3.5 top-3.5 z-10 rounded-full p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <X className="h-4 w-4" />
-        </button>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-6"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeAskDrawer();
+      }}
+    >
+      <div className="flex h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:h-[85vh] sm:max-h-[820px] sm:w-[94vw] sm:max-w-3xl sm:rounded-3xl lg:max-w-4xl dark:bg-slate-900">
         <AskChanakyaPanel
           key={`${askDrawerPayload.mode}:${askDrawerPayload.initialQuery}`}
           initialPayload={askDrawerPayload}
           compact
+          onClose={closeAskDrawer}
         />
       </div>
     </div>

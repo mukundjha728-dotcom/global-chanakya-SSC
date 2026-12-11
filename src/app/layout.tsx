@@ -66,7 +66,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-[#faf8f5] text-[#0b1221] selection:bg-amber-200 selection:text-slate-950 dark:bg-[#070b14] dark:text-slate-100 dark:selection:bg-amber-500/30 dark:selection:text-amber-200">
         <AppPreferencesProvider>
           <Navbar />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-6 md:px-6 md:pb-12">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 md:pb-12">
             {children}
           </main>
           <footer className="hidden border-t border-[#e7e1d6] bg-white/60 py-7 text-center text-xs text-slate-500 backdrop-blur md:block dark:border-slate-800/80 dark:bg-slate-950/60 dark:text-slate-400">

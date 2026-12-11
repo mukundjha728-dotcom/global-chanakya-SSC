@@ -25,6 +25,7 @@ export function CapsulesClient({ capsules }: { capsules: SubjectCapsule[] }) {
                 openAskDrawer({
                   initialQuery: `Give me 5 practice SSC questions on ${cap.subject} (${cap.title_en})`,
                   mode: "mini_quiz",
+                  autoSend: true,
                 })
               }
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-amber-600 dark:bg-amber-500 dark:text-slate-950"

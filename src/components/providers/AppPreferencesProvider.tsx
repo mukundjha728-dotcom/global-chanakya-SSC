@@ -12,6 +12,7 @@ import type { UserProfileRecord } from "@/lib/data/types";
 
 export interface AskContextPayload {
   initialQuery: string;
+  autoSend?: boolean;
   mode:
     | "doubt"
     | "trick"

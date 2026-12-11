@@ -350,6 +350,7 @@ export function DailyQuizClient({
                   initialQuery:
                     "Why is my selected option wrong, and how do I remember the right answer quickly?",
                   mode: "doubt",
+                  autoSend: true,
                   context: {
                     questionText: qText,
                     selectedOption: options[selectedOption],

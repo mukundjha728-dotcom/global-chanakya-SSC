@@ -113,6 +113,7 @@ export function PyqBankClient({ questions }: { questions: QuestionRecord[] }) {
                     openAskDrawer({
                       initialQuery: `Give me a short trick and 2 similar PYQs for: "${qText}"`,
                       mode: "pyq",
+                      autoSend: true,
                       context: {
                         questionText: qText,
                         correctOption: opts[q.correct_index],
