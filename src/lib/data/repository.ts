@@ -137,9 +137,8 @@ export async function getPyqQuestions(filters?: {
   let query = supabase
     .from("questions")
     .select("*")
-    .eq("is_pyq", true)
     .order("created_at", { ascending: false })
-    .limit(60);
+    .limit(80);
 
   if (filters?.subject && filters.subject !== "ALL") {
     query = query.eq("subject", filters.subject);
@@ -150,7 +149,17 @@ export async function getPyqQuestions(filters?: {
     return filterQuestionsLocal(SAMPLE_QUESTIONS, filters);
   }
 
-  return filterQuestionsLocal(data as QuestionRecord[], filters);
+  // Merge DB questions (including newly published CA questions) with starter PYQs without duplicates
+  const seen = new Set<string>();
+  const combined: QuestionRecord[] = [];
+  for (const item of [...(data as QuestionRecord[]), ...SAMPLE_QUESTIONS]) {
+    const key = item.question_en.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    combined.push(item);
+  }
+
+  return filterQuestionsLocal(combined, filters);
 }
 
 function filterQuestionsLocal(
