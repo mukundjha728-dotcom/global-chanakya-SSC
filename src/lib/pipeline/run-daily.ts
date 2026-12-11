@@ -68,10 +68,14 @@ export async function runDailyContentPipeline(): Promise<DailyPipelineSummary> {
 
     await persistDailyItems(admin, publishDate, items);
 
-    revalidatePath("/");
-    revalidatePath("/current-affairs");
-    revalidatePath("/daily-quiz");
-    revalidatePath("/sitemap.xml");
+    try {
+      revalidatePath("/");
+      revalidatePath("/current-affairs");
+      revalidatePath("/daily-quiz");
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Safe no-op when executed from CLI / GitHub Actions outside Next.js server runtime
+    }
 
     let telegramSent = false;
     let webPushSent = false;
