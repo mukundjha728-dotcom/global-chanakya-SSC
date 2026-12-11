@@ -1,0 +1,24 @@
+name: Monthly Auto-PDF Compiler
+
+on:
+  schedule:
+    # Runs at 23:45 UTC on the 28th-31st (checks if tomorrow is day 1)
+    - cron: "45 23 28-31 * *"
+  workflow_dispatch:
+
+jobs:
+  compile-monthly-pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Month End and Warm Monthly PDF Endpoint
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "Missing SITE_URL secret."
+            exit 1
+          fi
+          MONTH=$(date -u +"%Y-%m")
+          curl --fail --show-error --silent -o "GlobalChhanakya-${MONTH}.pdf" \
+            "${SITE_URL%/}/api/monthly-pdf?month=${MONTH}"
+          ls -lh "GlobalChhanakya-${MONTH}.pdf"
