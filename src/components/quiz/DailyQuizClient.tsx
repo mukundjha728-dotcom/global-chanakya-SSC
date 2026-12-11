@@ -133,9 +133,14 @@ export function DailyQuizClient({
         {/* Studio-Grade Shareable Scorecard */}
         <div
           ref={scorecardRef}
-          className="bg-grid-pattern relative mx-auto max-w-md overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#0b1221] via-[#131d35] to-[#422006] p-6 text-white shadow-2xl"
+          className="relative mx-auto max-w-md overflow-hidden rounded-3xl border border-amber-500/30 bg-[#0b1221] bg-gradient-to-br from-[#0b1221] via-[#131d35] to-[#422006] p-6 text-white shadow-2xl"
         >
-          <div className="flex items-center justify-between">
+          <div
+            aria-hidden="true"
+            className="bg-grid-pattern-dark pointer-events-none absolute inset-0"
+          />
+          <div className="relative">
+            <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
               <Sparkles className="h-3 w-3" /> Daily 10 Challenge
             </span>
@@ -194,6 +199,7 @@ export function DailyQuizClient({
               GlobalChhanakya
             </span>
             <span>Free SSC &amp; Govt Exam Prep</span>
+          </div>
           </div>
         </div>
 
