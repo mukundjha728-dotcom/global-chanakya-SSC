@@ -7,6 +7,7 @@ import { deduplicateCandidates } from "@/lib/pipeline/dedupe";
 import {
   checkAndIncrementAiQuota,
   getCachedAnswer,
+  hashIdentifier,
   normalizeAskQuery,
   resetMemoryStoresForTests,
   setCachedAnswer,
@@ -212,5 +213,15 @@ describe("Groq Multi-Key Rotation Pool", () => {
       process.env = prev;
       resetServerEnvForTests();
     }
+  });
+});
+
+describe("DPDP Privacy & Anonymization", () => {
+  it("hashes guest IP addresses before rate-limit storage", () => {
+    const rawIp = "203.0.113.42";
+    const hashed = hashIdentifier(rawIp);
+    expect(hashed).not.toContain("203.0.113");
+    expect(hashed).toHaveLength(32);
+    expect(hashIdentifier(rawIp)).toBe(hashed);
   });
 });

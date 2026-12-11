@@ -1,5 +1,11 @@
+import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { getServerEnv, isRedisConfigured } from "@/lib/env";
+
+/** One-way SHA-256 hash so raw guest IP addresses are never stored in Redis or memory. */
+export function hashIdentifier(raw: string): string {
+  return createHash("sha256").update(raw).digest("hex").slice(0, 32);
+}
 
 export const GUEST_DAILY_AI_LIMIT = 5;
 export const AUTH_DAILY_AI_LIMIT = 25;

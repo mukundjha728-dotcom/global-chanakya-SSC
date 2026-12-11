@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import {
   JetBrains_Mono,
@@ -69,11 +70,24 @@ export default function RootLayout({
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 md:pb-12">
             {children}
           </main>
-          <footer className="hidden border-t border-[#e7e1d6] bg-white/60 py-7 text-center text-xs text-slate-500 backdrop-blur md:block dark:border-slate-800/80 dark:bg-slate-950/60 dark:text-slate-400">
-            <span className="font-display font-bold text-slate-800 dark:text-slate-200">
-              GlobalChhanakya
-            </span>{" "}
-            &bull; Open Free-Access SSC &amp; Government Exam Platform (CGL, CHSL, MTS, CPO, Steno, GD)
+          <footer className="border-t border-[#e7e1d6] bg-white/60 px-4 pb-20 pt-6 text-center text-xs text-slate-500 backdrop-blur md:py-7 dark:border-slate-800/80 dark:bg-slate-950/60 dark:text-slate-400">
+            <div>
+              <span className="font-display font-bold text-slate-800 dark:text-slate-200">
+                GlobalChhanakya
+              </span>{" "}
+              &bull; Open Free-Access SSC &amp; Government Exam Platform (CGL, CHSL, MTS, CPO, Steno, GD)
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold">
+              <Link href="/privacy" className="hover:text-amber-600 hover:underline dark:hover:text-amber-400">
+                Privacy Notice (DPDP Act, 2023)
+              </Link>
+              <Link href="/terms" className="hover:text-amber-600 hover:underline dark:hover:text-amber-400">
+                Terms &amp; Exam Disclaimer
+              </Link>
+              <Link href="/auth" className="hover:text-amber-600 hover:underline dark:hover:text-amber-400">
+                Data Export &amp; Account Deletion
+              </Link>
+            </div>
           </footer>
           <GlobalAskDrawer />
         </AppPreferencesProvider>

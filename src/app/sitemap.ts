@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/tools/ssc-age-calculator",
     "/analytics",
     "/leaderboard",
+    "/privacy",
+    "/terms",
   ].map((route) => ({
     url: `${siteUrl}${route}`,
     lastModified: new Date(),

@@ -7,6 +7,7 @@ import {
 import {
   checkAndIncrementAiQuota,
   getCachedAnswer,
+  hashIdentifier,
   normalizeAskQuery,
   setCachedAnswer,
 } from "@/lib/redis/client";
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
     userId = data.user?.id ?? null;
   }
 
-  const identifier = userId ?? getClientIp(request);
+  const identifier = userId ?? hashIdentifier(getClientIp(request));
   const quota = await checkAndIncrementAiQuota({
     identifier,
     isAuthenticated: Boolean(userId),

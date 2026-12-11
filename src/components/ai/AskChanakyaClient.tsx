@@ -484,29 +484,34 @@ export function AskChanakyaPanel({
           e.preventDefault();
           if (!streaming) void sendQuery();
         }}
-        className="flex shrink-0 items-end gap-2 p-4 pt-2.5"
+        className="shrink-0 p-4 pt-2.5"
       >
-        <div className="relative flex-1">
-          <textarea
-            rows={2}
-            maxLength={400}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Paste a Quant/English/GK doubt or ask for 5 MCQs..."
-            className="w-full resize-none rounded-2xl border border-[#e7e1d6] bg-[#faf8f5] px-3.5 py-2.5 pr-14 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900"
-          />
-          <span className="absolute bottom-2 right-3 font-mono text-[10px] text-slate-400 tabular-nums">
-            {query.length}/400
-          </span>
+        <div className="flex items-end gap-2">
+          <div className="relative flex-1">
+            <textarea
+              rows={2}
+              maxLength={400}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Paste a Quant/English/GK doubt or ask for 5 MCQs..."
+              className="w-full resize-none rounded-2xl border border-[#e7e1d6] bg-[#faf8f5] px-3.5 py-2.5 pr-14 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900"
+            />
+            <span className="absolute bottom-2 right-3 font-mono text-[10px] text-slate-400 tabular-nums">
+              {query.length}/400
+            </span>
+          </div>
+          <button
+            type="submit"
+            disabled={streaming || query.trim().length < 2}
+            aria-label="Send query"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-sm transition hover:brightness-105 disabled:opacity-50"
+          >
+            <Send className="h-4 w-4" />
+          </button>
         </div>
-        <button
-          type="submit"
-          disabled={streaming || query.trim().length < 2}
-          aria-label="Send query"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-sm transition hover:brightness-105 disabled:opacity-50"
-        >
-          <Send className="h-4 w-4" />
-        </button>
+        <p className="mt-1.5 text-[10px] text-slate-400">
+          Do not enter Aadhaar, phone numbers, or sensitive personal info.
+        </p>
       </form>
     </div>
   );

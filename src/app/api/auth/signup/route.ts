@@ -12,6 +12,11 @@ const signupSchema = z.object({
     .max(100),
   targetExam: z.enum(TARGET_EXAMS).default("CGL"),
   preferredLang: z.enum(LANGUAGES).default("EN"),
+  consentAccepted: z.literal(true, {
+    errorMap: () => ({
+      message: "Please accept the DPDP Privacy Notice & Terms to create an account.",
+    }),
+  }),
 });
 
 export async function POST(request: Request) {
@@ -34,6 +39,7 @@ export async function POST(request: Request) {
 
   const { name, email, password, targetExam, preferredLang } = parsed.data;
   const normalizedEmail = email.toLowerCase();
+  const consentTimestamp = new Date().toISOString();
 
   const { data: created, error: createError } =
     await admin.auth.admin.createUser({
@@ -44,6 +50,7 @@ export async function POST(request: Request) {
         full_name: name,
         target_exam: targetExam,
         preferred_lang: preferredLang,
+        dpdp_consent_at: consentTimestamp,
       },
     });
 

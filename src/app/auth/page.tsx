@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   Flame,
@@ -12,6 +13,7 @@ import {
   Mail,
   Shield,
   Sparkles,
+  Trash2,
   UserPlus,
   Zap,
 } from "lucide-react";
@@ -40,6 +42,8 @@ export default function AuthPage() {
     profile?.preferred_lang ?? "EN"
   );
   const [editName, setEditName] = useState(profile?.name ?? "");
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [statusMsg, setStatusMsg] = useState<{
     type: "error" | "success" | "info";
@@ -98,6 +102,7 @@ export default function AuthPage() {
           password,
           targetExam,
           preferredLang,
+          consentAccepted,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -216,6 +221,38 @@ export default function AuthPage() {
     router.refresh();
   };
 
+  const handleDeleteAccount = async () => {
+    setLoading(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/auth/delete-account", { method: "DELETE" });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        setStatusMsg({
+          type: "error",
+          text: data.error || "Could not delete account.",
+        });
+        return;
+      }
+      if (supabase) await supabase.auth.signOut().catch(() => undefined);
+      await refreshProfile();
+      setConfirmDelete(false);
+      setStatusMsg({
+        type: "success",
+        text:
+          data.message ||
+          "Your account and all personal data have been permanently deleted.",
+      });
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (profile) {
     return (
       <div className="mx-auto max-w-lg space-y-5 rounded-3xl border border-[#e7e1d6] bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -326,6 +363,56 @@ export default function AuthPage() {
           >
             Take Daily 10 Quiz &rarr;
           </Link>
+        </div>
+
+        {/* DPDP Act 2023 Data Controls (Access & Erasure) */}
+        <div className="space-y-3 rounded-2xl border border-[#e7e1d6] bg-[#faf8f5] p-4 dark:border-slate-800 dark:bg-slate-800/50">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Your Data Rights (DPDP Act, 2023)
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/api/auth/export-data"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e7e1d6] bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-amber-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <Download className="h-3.5 w-3.5 text-amber-500" />
+              <span>Download My Data (JSON)</span>
+            </a>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Account &amp; Data</span>
+              </button>
+            ) : (
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100">
+                <span className="font-semibold">
+                  Permanently erase profile, quiz history &amp; AI chat logs?
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleDeleteAccount}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700"
+                  >
+                    {loading ? "Deleting..." : "Confirm Permanent Delete"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {statusMsg && (
@@ -525,9 +612,30 @@ export default function AuthPage() {
             </div>
           </div>
 
+          <label className="flex items-start gap-2.5 rounded-xl border border-[#e7e1d6] bg-[#faf8f5] p-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+            <input
+              type="checkbox"
+              required
+              checked={consentAccepted}
+              onChange={(e) => setConsentAccepted(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-amber-500"
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/privacy" className="font-bold text-amber-700 underline dark:text-amber-300">
+                DPDP Privacy Notice
+              </Link>{" "}
+              and{" "}
+              <Link href="/terms" className="font-bold text-amber-700 underline dark:text-amber-300">
+                Terms
+              </Link>{" "}
+              for processing my study profile, quiz scores &amp; doubt history (and confirm parent/guardian consent if under 18).
+            </span>
+          </label>
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !consentAccepted}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-2.5 text-sm font-extrabold text-slate-950 shadow-sm hover:brightness-105 disabled:opacity-50"
           >
             <UserPlus className="h-4 w-4" />
@@ -550,6 +658,18 @@ export default function AuthPage() {
       >
         Continue with Google
       </button>
+
+      <p className="text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+        By signing in, you acknowledge our{" "}
+        <Link href="/privacy" className="font-semibold underline hover:text-amber-600">
+          DPDP Privacy Notice
+        </Link>{" "}
+        &amp;{" "}
+        <Link href="/terms" className="font-semibold underline hover:text-amber-600">
+          Terms of Use
+        </Link>
+        . Zero ads or data selling.
+      </p>
 
       {statusMsg && (
         <div
