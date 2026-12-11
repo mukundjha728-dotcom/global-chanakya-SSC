@@ -70,7 +70,7 @@ export async function generateDailyContentBatch(params: {
     const completion = await completeWithGroq({
       jsonMode: true,
       temperature: 0.2,
-      maxTokens: 4096,
+      maxTokens: 8192,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt + retryHint },

@@ -253,7 +253,7 @@ export async function classifyAskChanakyaQuery(query: string): Promise<RouterDec
       model: env.GROQ_ROUTER_MODEL,
       jsonMode: true,
       temperature: 0,
-      maxTokens: 160,
+      maxTokens: 512,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: query },
