@@ -84,6 +84,36 @@ export async function POST(request: Request) {
     });
   }
 
+  // Ensure public.users profile row exists before inserting quiz_attempts (FK constraint)
+  let { data: profile } = await admin
+    .from("users")
+    .select(
+      "current_streak, longest_streak, streak_freezes, xp_points, last_active_date"
+    )
+    .eq("id", userData.user.id)
+    .maybeSingle();
+
+  if (!profile) {
+    const { data: createdProfile } = await admin
+      .from("users")
+      .upsert(
+        {
+          id: userData.user.id,
+          email: userData.user.email ?? `${userData.user.id}@aspirant.local`,
+          name:
+            (userData.user.user_metadata?.full_name as string | undefined) ||
+            userData.user.email?.split("@")[0] ||
+            "SSC Aspirant",
+        },
+        { onConflict: "id" }
+      )
+      .select(
+        "current_streak, longest_streak, streak_freezes, xp_points, last_active_date"
+      )
+      .single();
+    profile = createdProfile;
+  }
+
   // Persist quiz attempt & update user's streak/XP
   await admin.from("quiz_attempts").insert({
     user_id: userData.user.id,
@@ -95,14 +125,6 @@ export async function POST(request: Request) {
     subject_breakdown_json: breakdown,
     wrong_question_ids_json: wrongIds,
   });
-
-  const { data: profile } = await admin
-    .from("users")
-    .select(
-      "current_streak, longest_streak, streak_freezes, xp_points, last_active_date"
-    )
-    .eq("id", userData.user.id)
-    .maybeSingle();
 
   const streakResult = computeStreakAndXpUpdate({
     currentStreak: profile?.current_streak ?? 0,

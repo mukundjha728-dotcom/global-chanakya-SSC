@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { LANGUAGES, TARGET_EXAMS } from "@/lib/schemas/content";
+import { LANGUAGES, TARGET_EXAMS, type LanguageCode, type TargetExam } from "@/lib/schemas/content";
 
 const profileUpdateSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
@@ -31,6 +31,14 @@ export async function GET() {
     .maybeSingle();
 
   if (!profile && admin) {
+    const meta = userData.user.user_metadata ?? {};
+    const targetExam = TARGET_EXAMS.includes(meta.target_exam as TargetExam)
+      ? (meta.target_exam as TargetExam)
+      : "CGL";
+    const preferredLang = LANGUAGES.includes(meta.preferred_lang as LanguageCode)
+      ? (meta.preferred_lang as LanguageCode)
+      : "EN";
+
     const { data: created } = await admin
       .from("users")
       .upsert(
@@ -38,9 +46,11 @@ export async function GET() {
           id: userData.user.id,
           email: userData.user.email ?? `${userData.user.id}@aspirant.local`,
           name:
-            (userData.user.user_metadata?.full_name as string | undefined) ||
+            (meta.full_name as string | undefined) ||
             userData.user.email?.split("@")[0] ||
             "SSC Aspirant",
+          target_exam: targetExam,
+          preferred_lang: preferredLang,
         },
         { onConflict: "id" }
       )
